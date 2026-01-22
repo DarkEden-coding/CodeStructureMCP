@@ -1,6 +1,7 @@
 """MCP server for code structure analysis."""
 
 import os
+import asyncio
 from typing import Any
 
 from mcp.server import Server
@@ -14,7 +15,7 @@ from ..parsers.tree_sitter import get_parser_manager
 
 
 # Create MCP server
-app = Server("tree-sitter-code-structure")
+app = Server("CodeStructureAnalyzer")
 
 # Initialize components
 parser_manager = get_parser_manager()
@@ -27,7 +28,7 @@ async def list_tools() -> list[Tool]:
     """List available tools."""
     return [
         Tool(
-            name="analyze_code_structure",
+            name="query",
             description=(
                 "Analyze the structure of one or more source code files and return classes, functions, "
                 "their line numbers, nesting levels, parameters, and return types. "
@@ -70,7 +71,7 @@ async def list_tools() -> list[Tool]:
 @app.call_tool()
 async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
     """Handle tool calls."""
-    if name == "analyze_code_structure":
+    if name == "query":
         return await analyze_code_structure(**arguments)
     else:
         raise ValueError(f"Unknown tool: {name}")
@@ -80,12 +81,13 @@ async def _analyze_single_file(
     file_path: str, include_docstrings: bool = False
 ) -> AnalysisResult:
     """Analyze code structure of a single file."""
-    # Resolve file path relative to workspace
+    # Resolve file path
+    file_path = os.path.expanduser(os.path.expandvars(file_path))
     if not os.path.isabs(file_path):
         # Only resolve relative paths - absolute paths should be used as-is
         file_path = os.path.abspath(file_path)
 
-    # Check if file exists
+    # Check if file exists and is a file
     if not os.path.exists(file_path):
         result = AnalysisResult(
             success=False,
@@ -95,6 +97,17 @@ async def _analyze_single_file(
             stats={},
         )
         result.markdown = f"# Error\n\nFile not found: `{file_path}`"
+        return result
+
+    if not os.path.isfile(file_path):
+        result = AnalysisResult(
+            success=False,
+            language="unknown",
+            file_path=file_path,
+            errors=[],
+            stats={},
+        )
+        result.markdown = f"# Error\n\nPath is not a file: `{file_path}`"
         return result
 
     # Detect language from file extension
@@ -173,16 +186,15 @@ async def analyze_code_structure(
     file_path: str | list[str], include_docstrings: bool = False
 ) -> list[TextContent]:
     """Analyze code structure of one or more files."""
+
     # Handle single file path (string)
     if isinstance(file_path, str):
         result = await _analyze_single_file(file_path, include_docstrings)
         return [TextContent(type="text", text=result.markdown)]
 
     # Handle multiple file paths (array)
-    results = []
-    for path in file_path:
-        result = await _analyze_single_file(path, include_docstrings)
-        results.append(result)
+    tasks = [_analyze_single_file(path, include_docstrings) for path in file_path]
+    results = await asyncio.gather(*tasks)
 
     # Format multi-file output
     markdown = markdown_formatter.format_multi_file_structure(results)
@@ -192,12 +204,21 @@ async def analyze_code_structure(
 async def main() -> None:
     """Run the MCP server."""
     from mcp.server.stdio import stdio_server
+    from mcp.server.models import InitializationOptions
+    from mcp.server.lowlevel.server import NotificationOptions
 
     async with stdio_server() as (read_stream, write_stream):
         await app.run(
             read_stream,
             write_stream,
-            app.create_initialization_options(),
+            InitializationOptions(
+                server_name="CodeStructureAnalyzer",
+                server_version="0.1.0",
+                capabilities=app.get_capabilities(
+                    notification_options=NotificationOptions(),
+                    experimental_capabilities={},
+                ),
+            ),
         )
 
 

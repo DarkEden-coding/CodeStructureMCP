@@ -50,7 +50,7 @@ Add the following to your MCP client configuration (e.g., Claude Desktop):
 ```json
 {
   "mcpServers": {
-    "tree-sitter-code-structure": {
+    "CodeStructureAnalyzer": {
       "command": "uv",
       "args": [
         "--directory",
@@ -64,7 +64,7 @@ Add the following to your MCP client configuration (e.g., Claude Desktop):
 }
 ```
 
-### MCP Tool: `analyze_code_structure`
+### MCP Tool: `query`
 
 Analyzes the structure of one or more source code files.
 
@@ -81,7 +81,7 @@ Analyzes the structure of one or more source code files.
 
 ```json
 {
-  "name": "analyze_code_structure",
+  "name": "query",
   "arguments": {
     "file_path": "src/models.py",
     "include_docstrings": true
@@ -95,7 +95,7 @@ Analyzes the structure of one or more source code files.
 
 ```json
 {
-  "name": "analyze_code_structure",
+  "name": "query",
   "arguments": {
     "file_path": ["src/models.py", "src/config.py", "src/server.py"],
     "include_docstrings": false
@@ -103,107 +103,45 @@ Analyzes the structure of one or more source code files.
 }
 ```
 
-#### Single File Output
+#### Output Format
+
+The output is optimized for token efficiency and follows this schema:
+`Format: ### Name (Start-End, Nesting, [Parent]) | - Type | - [Parameters] | - [Return Type] | - [Docstring]`
+
+**Example Output:**
 
 ```markdown
-# Code Structure: `src/models.py`
+Format: ### `Name` (Start-End, Nesting, [Parent]) | - Type | - [Parameters] | - [Return Type] | - [Docstring]
 
-**Language**: Python
-**Total Classes**: 3
-**Total Functions**: 12
-**Max Nesting Depth**: 4
+# `src/models.py`
 
-## Classes
+### `MyClass` (10-50, N:0)
+- Class
+- A sample class for demonstration.
 
-### `MyClass` (Lines 10-50, Nesting: 0)
-
-- **Type**: Class
-- **Docstring**: A sample class for demonstration.
-- **Methods**:
-
-  - `__init__` (Lines 15-25, Nesting: 1)
-
-    - **Type**: Function
-    - **Parameters**: `self`, `param1: str`, `param2: int`
-    - **Return Type**: `None`
-    - **Docstring**: Initialize the class.
-
-  - `process_data` (Lines 27-45, Nesting: 1)
-    - **Type**: Function
-    - **Parameters**: `self`, `data: List[Dict]`
-    - **Return Type**: `Dict[str, Any]`
-    - **Docstring**: Process the input data.
-
-## Functions
-
-### `helper_function` (Lines 55-70, Nesting: 0)
-
-- **Type**: Function
-- **Parameters**: `input_data: str`, `config: Optional[Dict] = None`
-- **Return Type**: `bool`
-- **Docstring**: Helper function for data processing.
-
-### `nested_function` (Lines 60-68, Nesting: 1)
-
-- **Parent**: `helper_function`
-- **Type**: Function
-- **Parameters**: `item: str`
-- **Return Type**: `str`
+  ### `__init__` (15-25, N:1, P: `MyClass`)
+  - Function
+  - (self, param1: str, param2: int)
+  - -> None
+  - Initialize the class.
 ```
 
-#### Multi-File Output
+#### Multi-File Output Example
 
 ```markdown
-# Code Structure Analysis
+Format: ### `Name` (Start-End, Nesting, [Parent]) | - Type | - [Parameters] | - [Return Type] | - [Docstring]
 
-**Files Analyzed**: 3
-**Successful**: 3
-**Failed**: 0
+# `src/models.py`
 
-# Code Structure: `src/models.py`
-
-**Language**: Python
-**Total Classes**: 3
-**Total Functions**: 12
-**Max Nesting Depth**: 4
-
-## Classes
-
-### `MyClass` (Lines 10-50, Nesting: 0)
-
-- **Type**: Class
+### `MyClass` (10-50, N:0)
+- Class
 ...
 
 ---
+# `src/config.py`
 
-# Code Structure: `src/config.py`
-
-**Language**: Python
-**Total Classes**: 0
-**Total Functions**: 5
-**Max Nesting Depth**: 2
-
-## Functions
-
-### `get_language_from_extension` (Lines 10-20, Nesting: 0)
-
-- **Type**: Function
-...
-
----
-
-# Code Structure: `src/server.py`
-
-**Language**: Python
-**Total Classes**: 1
-**Total Functions**: 8
-**Max Nesting Depth**: 3
-
-## Classes
-
-### `Server` (Lines 5-100, Nesting: 0)
-
-- **Type**: Class
+### `get_language_from_extension` (10-20, N:0)
+- Function
 ...
 ```
 
@@ -222,7 +160,7 @@ Analyzes the structure of one or more source code files.
 
 The server is organized into the following modules:
 
-- **`src/mcp/server.py`**: MCP server implementation with tool definitions
+- **`src/mcp_impl/server.py`**: MCP server implementation with tool definitions
 - **`src/parsers/tree_sitter.py`**: Tree-sitter parser integration
 - **`src/extractors/structure.py`**: Code structure extraction logic
 - **`src/formatters/markdown.py`**: Markdown formatting for output

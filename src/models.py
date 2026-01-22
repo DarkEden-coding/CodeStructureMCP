@@ -86,22 +86,36 @@ class CodeStructure:
     @property
     def total_classes(self) -> int:
         """Get total number of classes (including nested)."""
-        count = len(self.classes)
+        def count_classes(element: CodeElement) -> int:
+            count = 1 if element.element_type == "class" else 0
+            for child in element.children:
+                count += count_classes(child)
+            return count
+
+        total = 0
         for cls in self.classes:
-            count += len(cls.get_nested_classes())
-        return count
+            total += count_classes(cls)
+        for func in self.functions:
+            for child in func.children:
+                total += count_classes(child)
+        return total
 
     @property
     def total_functions(self) -> int:
         """Get total number of functions (including nested)."""
-        count = len(self.functions)
+        def count_functions(element: CodeElement) -> int:
+            count = 1 if element.element_type == "function" else 0
+            for child in element.children:
+                count += count_functions(child)
+            return count
+
+        total = 0
         for func in self.functions:
-            count += len(func.get_nested_functions())
+            total += count_functions(func)
         for cls in self.classes:
-            count += len(cls.get_nested_functions())
-            for nested_cls in cls.get_nested_classes():
-                count += len(nested_cls.get_nested_functions())
-        return count
+            for child in cls.children:
+                total += count_functions(child)
+        return total
 
     @property
     def max_nesting_depth(self) -> int:
