@@ -131,3 +131,130 @@ def outer():
         assert "### `inner`" in markdown
         assert "**Nested Functions**:" in markdown
         assert "Parent: `outer`" in markdown
+
+
+class TestMultiFileSupport:
+    """Tests for multi-file analysis support."""
+
+    @pytest.mark.asyncio
+    async def test_analyze_multiple_files(self, tmp_path) -> None:
+        """Test analyzing multiple files."""
+        # Create first test file
+        test_file1 = tmp_path / "test1.py"
+        test_file1.write_text(
+            '''"""Test module 1."""
+
+def hello(name: str) -> str:
+    """Say hello."""
+    return f"Hello, {name}!"
+'''
+        )
+
+        # Create second test file
+        test_file2 = tmp_path / "test2.py"
+        test_file2.write_text(
+            '''"""Test module 2."""
+
+class Greeter:
+    """A greeter class."""
+
+    def greet(self, name: str) -> str:
+        """Greet someone."""
+        return f"Hello, {name}!"
+'''
+        )
+
+        result = await analyze_code_structure([str(test_file1), str(test_file2)])
+
+        assert len(result) == 1
+        markdown = result[0].text
+        assert "# Code Structure Analysis" in markdown
+        assert "**Files Analyzed**: 2" in markdown
+        assert "**Successful**: 2" in markdown
+        assert "**Failed**: 0" in markdown
+        assert "---" in markdown  # Separator between files
+        assert "### `hello`" in markdown
+        assert "### `Greeter`" in markdown
+
+    @pytest.mark.asyncio
+    async def test_analyze_mixed_success_failure(self, tmp_path) -> None:
+        """Test analyzing files with mixed success/failure."""
+        # Create valid file
+        valid_file = tmp_path / "valid.py"
+        valid_file.write_text(
+            '''"""Valid module."""
+
+def test_func():
+    """Test function."""
+    pass
+'''
+        )
+
+        # Create non-existent file path
+        nonexistent_file = tmp_path / "nonexistent.py"
+
+        result = await analyze_code_structure([str(valid_file), str(nonexistent_file)])
+
+        assert len(result) == 1
+        markdown = result[0].text
+        assert "# Code Structure Analysis" in markdown
+        assert "**Files Analyzed**: 2" in markdown
+        assert "**Successful**: 1" in markdown
+        assert "**Failed**: 1" in markdown
+        assert "### `test_func`" in markdown
+        assert "File not found" in markdown
+
+    @pytest.mark.asyncio
+    async def test_analyze_single_file_backward_compat(self, tmp_path) -> None:
+        """Test backward compatibility with single file string input."""
+        test_file = tmp_path / "test.py"
+        test_file.write_text(
+            '''"""Test module."""
+
+def hello(name: str) -> str:
+    """Say hello."""
+    return f"Hello, {name}!"
+'''
+        )
+
+        result = await analyze_code_structure(str(test_file))
+
+        # Should behave exactly as before
+        assert len(result) == 1
+        markdown = result[0].text
+        assert "# Code Structure:" in markdown  # Single file format
+        assert "**Language**: Python" in markdown
+        assert "### `hello`" in markdown
+        # Should NOT have multi-file summary header
+        assert "# Code Structure Analysis" not in markdown
+
+    @pytest.mark.asyncio
+    async def test_analyze_multiple_files_with_docstrings(self, tmp_path) -> None:
+        """Test analyzing multiple files with docstrings enabled."""
+        test_file1 = tmp_path / "test1.py"
+        test_file1.write_text(
+            '''"""Test module 1."""
+
+def hello(name: str) -> str:
+    """Say hello."""
+    return f"Hello, {name}!"
+'''
+        )
+
+        test_file2 = tmp_path / "test2.py"
+        test_file2.write_text(
+            '''"""Test module 2."""
+
+def goodbye(name: str) -> str:
+    """Say goodbye."""
+    return f"Goodbye, {name}!"
+'''
+        )
+
+        result = await analyze_code_structure(
+            [str(test_file1), str(test_file2)], include_docstrings=True
+        )
+
+        markdown = result[0].text
+        assert "**Docstring**: Say hello." in markdown
+        assert "**Docstring**: Say goodbye." in markdown

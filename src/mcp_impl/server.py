@@ -29,16 +29,30 @@ async def list_tools() -> list[Tool]:
         Tool(
             name="analyze_code_structure",
             description=(
-                "Analyze the structure of a source code file and return classes, functions, "
+                "Analyze the structure of one or more source code files and return classes, functions, "
                 "their line numbers, nesting levels, parameters, and return types. "
-                "Supports Python, JavaScript, TypeScript, Java, C#, and Go."
+                "Supports Python, JavaScript, TypeScript, Java, C#, and Go. "
+                "Accepts either a single file path (string) or an array of file paths."
             ),
             inputSchema={
                 "type": "object",
                 "properties": {
                     "file_path": {
-                        "type": "string",
-                        "description": "Path to the source code file to analyze",
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "description": "Path to a single source code file to analyze",
+                            },
+                            {
+                                "type": "array",
+                                "items": {
+                                    "type": "string",
+                                    "description": "Path to a source code file to analyze",
+                                },
+                                "description": "Array of paths to source code files to analyze",
+                            },
+                        ],
+                        "description": "Path(s) to the source code file(s) to analyze",
                     },
                     "include_docstrings": {
                         "type": "boolean",
@@ -61,10 +75,10 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
         raise ValueError(f"Unknown tool: {name}")
 
 
-async def analyze_code_structure(
+async def _analyze_single_file(
     file_path: str, include_docstrings: bool = False
-) -> list[TextContent]:
-    """Analyze code structure of a file."""
+) -> AnalysisResult:
+    """Analyze code structure of a single file."""
     # Resolve file path relative to workspace
     if not os.path.isabs(file_path):
         # Try to resolve relative to current directory
@@ -80,7 +94,7 @@ async def analyze_code_structure(
             stats={},
         )
         result.markdown = f"# Error\n\nFile not found: `{file_path}`"
-        return [TextContent(type="text", text=result.markdown)]
+        return result
 
     # Detect language from file extension
     language = get_language_from_extension(file_path)
@@ -93,7 +107,7 @@ async def analyze_code_structure(
             stats={},
         )
         result.markdown = f"# Error\n\nUnsupported file type: `{file_path}`\n\nSupported languages: Python (.py), JavaScript (.js), TypeScript (.ts, .tsx), Java (.java), C# (.cs), Go (.go)"
-        return [TextContent(type="text", text=result.markdown)]
+        return result
 
     # Read file content
     try:
@@ -110,7 +124,7 @@ async def analyze_code_structure(
         result.markdown = (
             f"# Error\n\nFailed to read file: `{file_path}`\n\nError: {str(e)}"
         )
-        return [TextContent(type="text", text=result.markdown)]
+        return result
 
     # Parse with tree-sitter
     tree = parser_manager.parse(source_code, language)
@@ -125,7 +139,7 @@ async def analyze_code_structure(
         result.markdown = (
             f"# Error\n\nFailed to initialize parser for language: `{language}`"
         )
-        return [TextContent(type="text", text=result.markdown)]
+        return result
 
     # Extract structure
     structure = structure_extractor.extract_structure(
@@ -151,7 +165,27 @@ async def analyze_code_structure(
         },
     )
 
-    return [TextContent(type="text", text=result.markdown)]
+    return result
+
+
+async def analyze_code_structure(
+    file_path: str | list[str], include_docstrings: bool = False
+) -> list[TextContent]:
+    """Analyze code structure of one or more files."""
+    # Handle single file path (string)
+    if isinstance(file_path, str):
+        result = await _analyze_single_file(file_path, include_docstrings)
+        return [TextContent(type="text", text=result.markdown)]
+
+    # Handle multiple file paths (array)
+    results = []
+    for path in file_path:
+        result = await _analyze_single_file(path, include_docstrings)
+        results.append(result)
+
+    # Format multi-file output
+    markdown = markdown_formatter.format_multi_file_structure(results)
+    return [TextContent(type="text", text=markdown)]
 
 
 async def main() -> None:

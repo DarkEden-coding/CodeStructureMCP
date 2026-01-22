@@ -11,6 +11,7 @@ A fast Model Context Protocol (MCP) server that analyzes source code files and e
 - **Nesting Levels**: Shows the depth of nested elements
 - **Parameters & Return Types**: Extracts function signatures
 - **Optional Docstrings**: Configurable docstring extraction
+- **Multi-File Analysis**: Analyze single or multiple files in one request
 - **Error Handling**: Parses as much as possible and indicates error locations
 - **LLM-Optimized Output**: Markdown format designed for easy LLM consumption
 
@@ -65,12 +66,16 @@ Add the following to your MCP client configuration (e.g., Claude Desktop):
 
 ### MCP Tool: `analyze_code_structure`
 
-Analyzes the structure of a source code file.
+Analyzes the structure of one or more source code files.
 
 **Parameters:**
 
-- `file_path` (required): Path to the source code file to analyze
+- `file_path` (required): Path to the source code file(s) to analyze. Can be either:
+  - A single file path as a string (e.g., `"src/models.py"`)
+  - An array of file paths (e.g., `["src/models.py", "src/config.py"]`)
 - `include_docstrings` (optional, default: false): Whether to include docstrings in the output
+
+#### Single File Analysis
 
 **Example Request:**
 
@@ -84,7 +89,21 @@ Analyzes the structure of a source code file.
 }
 ```
 
-**Example Response:**
+#### Multi-File Analysis
+
+**Example Request:**
+
+```json
+{
+  "name": "analyze_code_structure",
+  "arguments": {
+    "file_path": ["src/models.py", "src/config.py", "src/server.py"],
+    "include_docstrings": false
+  }
+}
+```
+
+#### Single File Output
 
 ```markdown
 # Code Structure: `src/models.py`
@@ -130,6 +149,62 @@ Analyzes the structure of a source code file.
 - **Type**: Function
 - **Parameters**: `item: str`
 - **Return Type**: `str`
+```
+
+#### Multi-File Output
+
+```markdown
+# Code Structure Analysis
+
+**Files Analyzed**: 3
+**Successful**: 3
+**Failed**: 0
+
+# Code Structure: `src/models.py`
+
+**Language**: Python
+**Total Classes**: 3
+**Total Functions**: 12
+**Max Nesting Depth**: 4
+
+## Classes
+
+### `MyClass` (Lines 10-50, Nesting: 0)
+
+- **Type**: Class
+...
+
+---
+
+# Code Structure: `src/config.py`
+
+**Language**: Python
+**Total Classes**: 0
+**Total Functions**: 5
+**Max Nesting Depth**: 2
+
+## Functions
+
+### `get_language_from_extension` (Lines 10-20, Nesting: 0)
+
+- **Type**: Function
+...
+
+---
+
+# Code Structure: `src/server.py`
+
+**Language**: Python
+**Total Classes**: 1
+**Total Functions**: 8
+**Max Nesting Depth**: 3
+
+## Classes
+
+### `Server` (Lines 5-100, Nesting: 0)
+
+- **Type**: Class
+...
 ```
 
 ## Supported Languages

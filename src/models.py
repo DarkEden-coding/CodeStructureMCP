@@ -153,3 +153,13 @@ class AnalysisResult:
             ],
             "stats": self.stats,
         }
+
+
+@dataclass
+class BatchAnalysisResult:
+    """Result of analyzing multiple files."""
+
+    file_count: int
+    success_count: int
+    error_count: int
+    results: List[AnalysisResult] = field(default_factory=list)

@@ -2,7 +2,7 @@
 
 from typing import List
 
-from ..models import CodeElement, CodeStructure, ParseError
+from ..models import AnalysisResult, CodeElement, CodeStructure, ParseError
 
 
 class MarkdownFormatter:
@@ -125,6 +125,32 @@ class MarkdownFormatter:
                 lines.extend(self._format_class(nested_cls, indent + 1))
 
         return lines
+
+    def format_multi_file_structure(self, results: List[AnalysisResult]) -> str:
+        """Format multiple code structure results as markdown."""
+        lines: List[str] = []
+
+        # Summary header
+        success_count = sum(1 for r in results if r.success)
+        error_count = len(results) - success_count
+
+        lines.append("# Code Structure Analysis")
+        lines.append("")
+        lines.append(f"**Files Analyzed**: {len(results)}")
+        lines.append(f"**Successful**: {success_count}")
+        lines.append(f"**Failed**: {error_count}")
+        lines.append("")
+
+        # Each file's output
+        for i, result in enumerate(results):
+            if i > 0:
+                lines.append("")  # Blank line before separator
+                lines.append("---")  # Horizontal rule
+                lines.append("")
+
+            lines.append(result.markdown)
+
+        return "\n".join(lines)
 
     def _format_error(self, error: ParseError) -> List[str]:
         """Format a parsing error."""
