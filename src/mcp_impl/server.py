@@ -33,6 +33,7 @@ async def list_tools() -> list[Tool]:
                 "their line numbers, nesting levels, parameters, and return types. "
                 "Supports Python, JavaScript, TypeScript, Java, C#, and Go. "
                 "Accepts either a single file path (string) or an array of file paths."
+                "The file paths must be absolute paths to the source code files."
             ),
             inputSchema={
                 "type": "object",
@@ -41,18 +42,18 @@ async def list_tools() -> list[Tool]:
                         "oneOf": [
                             {
                                 "type": "string",
-                                "description": "Path to a single source code file to analyze",
+                                "description": "Full system path to a single source code file to analyze",
                             },
                             {
                                 "type": "array",
                                 "items": {
                                     "type": "string",
-                                    "description": "Path to a source code file to analyze",
+                                    "description": "Full system path to a source code file to analyze",
                                 },
-                                "description": "Array of paths to source code files to analyze",
+                                "description": "Array of full system paths to source code files to analyze",
                             },
                         ],
-                        "description": "Path(s) to the source code file(s) to analyze",
+                        "description": "Full system path(s) to the source code file(s) to analyze",
                     },
                     "include_docstrings": {
                         "type": "boolean",
@@ -81,7 +82,7 @@ async def _analyze_single_file(
     """Analyze code structure of a single file."""
     # Resolve file path relative to workspace
     if not os.path.isabs(file_path):
-        # Try to resolve relative to current directory
+        # Only resolve relative paths - absolute paths should be used as-is
         file_path = os.path.abspath(file_path)
 
     # Check if file exists
