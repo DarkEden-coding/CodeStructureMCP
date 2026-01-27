@@ -240,6 +240,8 @@ class StructureExtractor:
             name_node = node.child_by_field_name("name")
         elif language == "go":
             name_node = node.child_by_field_name("name")
+        elif language == "rust":
+            name_node = node.child_by_field_name("name")
         else:
             name_node = None
 

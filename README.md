@@ -4,7 +4,7 @@ A fast Model Context Protocol (MCP) server that analyzes source code files and e
 
 ## Features
 
-- **Multi-language Support**: Python, JavaScript, TypeScript, Java, C#, and Go
+- **Multi-language Support**: Python, JavaScript, TypeScript, Java, C#, Go, and Rust
 - **Fast Parsing**: Uses tree-sitter for efficient AST parsing
 - **Comprehensive Structure**: Extracts classes, functions, nested elements
 - **Line Numbers**: Tracks start and end lines for each element
@@ -155,6 +155,7 @@ Format: ### `Name` (Start-End, Nesting, [Parent]) | - Type | - [Parameters] | - 
 | Java       | .java           |
 | C#         | .cs             |
 | Go         | .go             |
+| Rust       | .rs             |
 
 ## Architecture
 

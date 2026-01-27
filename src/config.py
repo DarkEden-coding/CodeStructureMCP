@@ -11,6 +11,7 @@ LANGUAGE_GRAMMARS: Dict[str, str] = {
     "java": "tree_sitter_java",
     "csharp": "tree_sitter_c_sharp",
     "go": "tree_sitter_go",
+    "rust": "tree_sitter_rust",
 }
 
 # File extension to language ID mapping
@@ -24,6 +25,7 @@ FILE_EXTENSION_MAP: Dict[str, str] = {
     ".java": "java",
     ".cs": "csharp",
     ".go": "go",
+    ".rs": "rust",
 }
 
 # Node types that represent classes for each language
@@ -34,6 +36,13 @@ CLASS_NODE_TYPES: Dict[str, List[str]] = {
     "java": ["class_declaration", "interface_declaration", "enum_declaration"],
     "csharp": ["class_declaration", "interface_declaration", "struct_declaration"],
     "go": ["type_declaration"],  # Go uses type declarations for structs
+    "rust": [
+        "struct_item",
+        "enum_item",
+        "trait_item",
+        "impl_item",
+        "union_item",
+    ],
 }
 
 # Node types that represent functions for each language
@@ -67,6 +76,7 @@ FUNCTION_NODE_TYPES: Dict[str, List[str]] = {
         "function_declaration",
         "method_declaration",
     ],
+    "rust": ["function_item"],
 }
 
 
